@@ -212,6 +212,8 @@ dialog::backdrop{background:rgba(27,27,31,.45)}
 .srcpop ul{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:13.5px}
 .srcpop li .d{display:inline-block;min-width:100px;margin-right:6px;color:var(--sub);font-variant-numeric:tabular-nums}
 .srcpop li.done{color:#8A857C;text-decoration:line-through}
+.calshow{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--sub)}
+.calshow select{min-height:32px;border:2px solid var(--ink);border-radius:8px;padding:0 4px;background:#fff;color:var(--ink);font-weight:700}
 .srcpop .pill.mini{min-height:32px;padding:0 12px;font-size:13px}
 @media (max-width:640px){.mday{padding:3px}.sing .ev{font-size:0;height:6px;padding:0;margin-top:1px}.bar{font-size:0;height:6px;margin:1px 2px}.bar.cl{margin-left:0}.bar.cr{margin-right:0}.sing .more{font-size:10px}.dlg{padding:14px 12px 18px}}
 button.cal{background:none;border:none;padding:0;cursor:pointer;font:inherit}
@@ -439,7 +441,7 @@ dialog.qdlg{width:min(640px,calc(100vw - 24px))}
 </div>
 
 <footer>
-  <p>교무실 업무 도우미 v2.6 · 2026-11-19 · 입력한 내용은 어디로도 보내지 않고 이 브라우저에만 저장해요 (나이스 학사일정을 켜면 학교 코드·인증키만 나이스에 보내 일정을 받아요)</p>
+  <p>교무실 업무 도우미 v2.6.1 · 2026-11-24 · 입력한 내용은 어디로도 보내지 않고 이 브라우저에만 저장해요 (나이스 학사일정을 켜면 학교 코드·인증키만 나이스에 보내 일정을 받아요)</p>
   <p>만든 사람: <a href="https://blog.naver.com/oderobong" target="_blank" rel="noopener">blog.naver.com/oderobong</a> · 오류 제보·의견은 블로그 댓글로 · 공개 소프트웨어: SheetJS(Apache-2.0), JSZip(MIT) — 엑셀·zip을 열 때만 cdnjs에서 불러와요</p>
 </footer>
 </div>
@@ -452,6 +454,7 @@ dialog.qdlg{width:min(640px,calc(100vw - 24px))}
       <h2 class="head" id="calDlgTitle"></h2>
       <button type="button" class="pill" id="calNext" aria-label="다음 달">›</button>
       <button type="button" class="pill mini" id="calToday">오늘</button>
+      <label class="calshow" title="달력 한 칸에 보일 일정 수">칸마다 <select id="calShow" aria-label="달력 한 칸에 보일 일정 수"><option value="2">2개</option><option value="3">3개</option><option value="4">4개</option><option value="5">5개</option></select></label>
     </div>
     <div class="row">
       <a class="pill mini" id="gcalLink" target="_blank" rel="noopener">구글 캘린더 ↗</a>
@@ -562,8 +565,8 @@ var BUILTIN=[
 ];
 var BODY=['#FFD84D','#FFCF33','#FFE070'];
 var KEY='school-desk-v1';
-var S={mine:[],custom:[],links:{u1:'',u2:'',u3:'',cal:''},events:[],done:{},ext:[],gsent:{},hideSrc:{},imps:[],calCat:{},impMode:'sy',neis:{on:false,atpt:'',sd:'',name:'',key:'',skip:'토요휴업일',last:''}};
-function load(){try{var j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&typeof j==='object'){if(Array.isArray(j.mine))S.mine=j.mine.filter(function(x){return typeof x==='string';});if(Array.isArray(j.custom))S.custom=j.custom.map(cleanCustom).filter(Boolean);if(j.links&&typeof j.links==='object'){['u1','u2','u3','cal'].forEach(function(k){if(typeof j.links[k]==='string')S.links[k]=j.links[k];});}if(Array.isArray(j.events))S.events=j.events.map(cleanEv).filter(Boolean);if(Array.isArray(j.imps))S.imps=j.imps.filter(function(x){return x&&/^[\w-]{1,40}$/.test(x.id||'');}).slice(0,20).map(function(x){return {id:x.id,at:String(x.at||'').slice(0,10),name:String(x.name||'').slice(0,80),n:+x.n||0};});if(j.calCat&&typeof j.calCat==='object'&&!Array.isArray(j.calCat)){Object.keys(j.calCat).slice(0,40).forEach(function(k){if(['school','personal','family'].indexOf(j.calCat[k])>=0)S.calCat[String(k).slice(0,40)]=j.calCat[k];});}if(['sy','year','today','all','custom'].indexOf(j.impMode)>=0)S.impMode=j.impMode;if(['school','personal','family'].indexOf(j.qcat)>=0)S.qcat=j.qcat;if(j.done&&typeof j.done==='object'&&!Array.isArray(j.done))S.done=j.done;if(j.gsent&&typeof j.gsent==='object'&&!Array.isArray(j.gsent))S.gsent=j.gsent;if(j.hideSrc&&typeof j.hideSrc==='object'&&!Array.isArray(j.hideSrc))S.hideSrc=j.hideSrc;if(j.neis&&typeof j.neis==='object'){var nz=j.neis,str=function(v,n){return typeof v==='string'?v.slice(0,n):'';};S.neis={on:!!nz.on,atpt:str(nz.atpt,3).replace(/[^A-Z0-9]/g,''),sd:str(nz.sd,10).replace(/\D/g,''),name:str(nz.name,40),key:str(nz.key,64).replace(/[^A-Za-z0-9]/g,''),skip:typeof nz.skip==='string'?nz.skip.slice(0,200):'토요휴업일',last:str(nz.last,10)};}if(Array.isArray(j.ext))S.ext=j.ext.filter(function(x){return x&&typeof x.name==='string'&&x.name.trim();}).map(function(x){return {id:String(x.id||Math.random().toString(36).slice(2)),name:x.name.slice(0,40),num:String(x.num||'').slice(0,20),memo:String(x.memo||'').slice(0,60)};});}}catch(e){}}
+var S={mine:[],custom:[],links:{u1:'',u2:'',u3:'',cal:''},events:[],done:{},ext:[],gsent:{},hideSrc:{},imps:[],calCat:{},impMode:'sy',calShow:2,neis:{on:false,atpt:'',sd:'',name:'',key:'',skip:'토요휴업일',last:''}};
+function load(){try{var j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&typeof j==='object'){if(Array.isArray(j.mine))S.mine=j.mine.filter(function(x){return typeof x==='string';});if(Array.isArray(j.custom))S.custom=j.custom.map(cleanCustom).filter(Boolean);if(j.links&&typeof j.links==='object'){['u1','u2','u3','cal'].forEach(function(k){if(typeof j.links[k]==='string')S.links[k]=j.links[k];});}if(Array.isArray(j.events))S.events=j.events.map(cleanEv).filter(Boolean);if(Array.isArray(j.imps))S.imps=j.imps.filter(function(x){return x&&/^[\w-]{1,40}$/.test(x.id||'');}).slice(0,20).map(function(x){return {id:x.id,at:String(x.at||'').slice(0,10),name:String(x.name||'').slice(0,80),n:+x.n||0};});if(j.calCat&&typeof j.calCat==='object'&&!Array.isArray(j.calCat)){Object.keys(j.calCat).slice(0,40).forEach(function(k){if(['school','personal','family'].indexOf(j.calCat[k])>=0)S.calCat[String(k).slice(0,40)]=j.calCat[k];});}if(['sy','year','today','all','custom'].indexOf(j.impMode)>=0)S.impMode=j.impMode;if([2,3,4,5].indexOf(+j.calShow)>=0)S.calShow=+j.calShow;if(['school','personal','family'].indexOf(j.qcat)>=0)S.qcat=j.qcat;if(j.done&&typeof j.done==='object'&&!Array.isArray(j.done))S.done=j.done;if(j.gsent&&typeof j.gsent==='object'&&!Array.isArray(j.gsent))S.gsent=j.gsent;if(j.hideSrc&&typeof j.hideSrc==='object'&&!Array.isArray(j.hideSrc))S.hideSrc=j.hideSrc;if(j.neis&&typeof j.neis==='object'){var nz=j.neis,str=function(v,n){return typeof v==='string'?v.slice(0,n):'';};S.neis={on:!!nz.on,atpt:str(nz.atpt,3).replace(/[^A-Z0-9]/g,''),sd:str(nz.sd,10).replace(/\D/g,''),name:str(nz.name,40),key:str(nz.key,64).replace(/[^A-Za-z0-9]/g,''),skip:typeof nz.skip==='string'?nz.skip.slice(0,200):'토요휴업일',last:str(nz.last,10)};}if(Array.isArray(j.ext))S.ext=j.ext.filter(function(x){return x&&typeof x.name==='string'&&x.name.trim();}).map(function(x){return {id:String(x.id||Math.random().toString(36).slice(2)),name:x.name.slice(0,40),num:String(x.num||'').slice(0,20),memo:String(x.memo||'').slice(0,60)};});}}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 // 내 일정 한 개 정리 (v2.4: t 할 일/일정, until·ex·iv 반복, imp 불러온 묶음, done 완료한 날)
 var ISO8=/^\d{4}-\d{2}-\d{2}$/;
@@ -880,7 +883,8 @@ function renderCalDlg(){
  var head=el('div',{class:'mdows'});for(var i=0;i<7;i++)head.appendChild(el('div',{class:'dow'+(i===0?' sun':i===6?' sat':''),text:DOWK[i]}));g.appendChild(head);
  var first=new Date(y,m,1),start=new Date(y,m,1-first.getDay());
  var weeks=Math.ceil((first.getDay()+new Date(y,m+1,0).getDate())/7);
- var small=window.matchMedia&&window.matchMedia('(max-width: 640px)').matches,MAXL=small?3:3,MAXS=small?3:2;
+ var small=window.matchMedia&&window.matchMedia('(max-width: 640px)').matches,MAXL=small?3:3,MAXS=small?Math.max(3,S.calShow):S.calShow;
+ $('calShow').value=String(S.calShow);
  var multi=items.filter(function(it){return it.end&&it.end>it.date&&!(it.kind==='mine'&&it.rep!=='none');});
  for(var w=0;w<weeks;w++){
   var days=[];for(var k=0;k<7;k++)days.push(ymd(new Date(start.getFullYear(),start.getMonth(),start.getDate()+w*7+k)));
@@ -983,6 +987,7 @@ $('mgrid').addEventListener('drop',function(e){if(!DRAG)return;e.preventDefault(
 document.addEventListener('dragend',function(){if(DRAG){DRAG=null;clearDrop();}});
 $('calPrev').addEventListener('click',function(){CM.setMonth(CM.getMonth()-1);renderCalDlg();});
 $('calNext').addEventListener('click',function(){CM.setMonth(CM.getMonth()+1);renderCalDlg();});
+$('calShow').addEventListener('change',function(){var n=+this.value;S.calShow=[2,3,4,5].indexOf(n)>=0?n:2;save();renderCalDlg();});
 $('calToday').addEventListener('click',function(){SELD=todayS();CM=parseD(SELD.slice(0,8)+'01');setEvDate(SELD);renderCalDlg();});
 $('calClose').addEventListener('click',function(){$('calDlg').close();});
 $('openCal2').addEventListener('click',openCal);
